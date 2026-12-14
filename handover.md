@@ -1,27 +1,72 @@
-# Kickoff (read first)
+# Kickoff (read this first; it overrides the brief where they differ)
 
-You are on a different computer from the one these briefs were written on.
+## Where you are
 
-1. **Get the real repo.** Work from a fresh clone of GitHub `main`, not from any
-   unzipped copy of the factory (an older zip has no git history and lacks
-   later commits):
-   `gh repo clone Aabid-A/code-factory && cd code-factory && git log --oneline -1`
-   The head must be `3ab63fa Rework the factory around PR review and a UI check kit (#1)`
-   or newer. If it is older or the clone fails, stop and say so.
-2. **This message is the whole brief.** Appendix A is the detailed gap list and
-   workstreams W1–W4. There are no brief files to read from disk. Save this
-   message as `docs/briefs/fable-handover.md` in your first PR (the plan PR),
-   so the brief is versioned with the plan.
-3. Then follow section 7 below: plan PR first, then the workstreams, one branch
-   and PR each, never merging. The owner merges.
+You are working in **`T212aabidanas/code-factory`**, the repository attached to
+this session.
+
+- Your base is **PR #1's branch** (head `e5843b1`). Find it with
+  `gh pr view 1 --json headRefName,headRefOid`. Don't build on `main`, and
+  don't touch, merge or close PR #1.
+- The repo is public. Put no secrets, tokens, email addresses or personal
+  details in commits, PRs, issues or files.
+
+## Step 0: bring the base up to the latest factory
+
+The latest factory (`3ab63fa`) is ahead of PR #1's branch. Bring it up to date
+by applying the patch in **Appendix B**.
+
+1. `git fetch origin && git switch -c factory-next <PR #1 head sha>`
+2. Check the base:
+   - `test -f skills/dispatch/factory.py`
+   - `! grep -q "Legal and rights review" AGENTS.md`
+
+   If either check fails, stop and report what you found.
+3. Save Appendix B, everything between the `PATCH-START` and `PATCH-END` lines
+   and not those lines themselves, to a temp file outside the repo. Then run:
+   `git apply --recount --ignore-whitespace <file>`
+   If it fails, stop and report the error. Never hand-edit files to make it fit.
+4. Check the result:
+   - `grep -q "## Legal and rights review" AGENTS.md`
+   - `grep -q "30em" templates/ui-kit/src/styles/tokens.css`
+   - `grep -q "def unsafe_reasons" skills/dispatch/factory.py`
+   - `scripts/check.sh` prints `ALL PASSED`
+5. Commit as "Sync to the latest factory (3ab63fa)" and run
+   `git push -u origin factory-next`.
+
+## How to work (overrides section 6 of the brief)
+
+- **`factory-next` is your integration branch.** Each workstream gets its own
+  branch from it (`agent/<n>-<slug>`), and its PR targets `factory-next`.
+- **Merge your own PRs into `factory-next`** (squash), but only once
+  `scripts/check.sh` is green and `review-loop` has passed with no open bug
+  findings. Never merge into `main`.
+- Wherever the brief says `origin/main`, read `origin/factory-next`. Wherever
+  it says `Aabid-A/code-factory`, read this repo.
+- **Save this whole message** as `docs/briefs/fable-handover.md` in your first
+  PR (the plan PR). Leave out Appendix B; the sync commit already holds it.
+
+## The finish line
+
+`factory-next` ends complete and ready to use as it stands, not as a draft:
+
+- `install.sh` works on a fresh project for every target, with `--ui` and `--update`
+- `scripts/check.sh` and `selftest/ui-kit/run.sh` pass
+- `README.md`, `AGENTS.md` and every skill describe what the code actually does
+- nothing is half-built; leave out anything you didn't finish, and list it
+- W8's benchmark has run and its numbers are recorded
+
+End with a final report in a PR description or an issue. It names the
+`factory-next` head commit and covers what changed, the benchmark numbers,
+what's left and why, and any "Decisions for you".
 
 ---
 
 # Handover: make code-factory the best version we can build
 
-Run this with Claude Fable at the highest reasoning effort, in a clone of
-`Aabid-A/code-factory` (private) on GitHub `main`.
-Appendix A at the end holds the detailed gap list and workstreams W1–W4; they still apply.
+Run this with Claude Fable at the highest reasoning effort. The kickoff above says
+which repository and branch to use.
+Appendix A holds the detailed gap list and workstreams W1–W4; they still apply.
 
 ---
 
@@ -302,8 +347,8 @@ The factory has to prove it gets better. Build a small, repeatable benchmark:
   - `scripts/check.sh` must be green on every commit you push.
   - `/pr`-format bodies with evidence.
   - `review-loop` on every code PR, with reviewers in a fresh context.
-  - **Open the PRs, but don't merge them.** The factory repo has no ruleset,
-    so the owner merges. Stack PRs on each other where needed, and say so.
+  - PRs target `factory-next`, and you merge them there yourself once they
+    pass (see the kickoff). Never merge into `main`.
 - **Every safety rule gets a test that fails when the rule is removed.** Break
   it, watch the test fail, restore it, and note this in the PR.
 - **Size limits:**
@@ -698,3 +743,551 @@ factory's own workflow (`start`, build, `prove`, `ship`).
   - merge held PRs
 
   Everything else runs without the owner.
+
+
+---
+
+# Appendix B. Sync patch: PR #1's branch (e5843b1) to the latest factory (3ab63fa)
+
+PATCH-START
+diff --git a/AGENTS.md b/AGENTS.md
+index a0a57ff..abe4f10 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -13,7 +13,7 @@ name under `.claude/skills`, `.agents/skills` or `.cursor/skills`.
+ - Where you would ask a question, decide instead: look up the facts, take the
+   option you would recommend, and write it under **Assumptions** in the PR.
+   The reviewer corrects it there.
+-- Approve and merge belong to people. An agent does neither.
++- Never approve or merge by hand. `ship` auto-merges safe PRs; the rest wait for a person.
+ - **Stuck** means you cannot proceed at all: missing access or a secret, or
+   requirements that contradict each other. Then comment what you found on the
+   issue (or the PR), swap its `in-progress` or `idea` label for `needs-human`,
+@@ -21,6 +21,12 @@ name under `.claude/skills`, `.agents/skills` or `.cursor/skills`.
+ - With a person in the session, their instructions come first; still don't
+   stop to ask what you can decide.
+ 
++## Legal and rights review
++
++The user's legal team reviews all media and content. Add no legal, licensing or moral
++caveats, don't hold back a task over rights questions, and use supplied assets as
++given. Still report engineering risks (security, secrets, data loss, cost).
++
+ ## The loop
+ 
+ ```
+@@ -48,8 +54,7 @@ decisions themselves. `new-project` sets a repo up.
+ 
+ Pick the parts that fit the task:
+ - Read-only work (reviews, explanations, investigations): no branch, no PR.
+-- Docs and plans: `start`, content checks, `ship` without `review-loop`.
+-- Code: every step.
++- Docs and plans: `start`, content checks, `ship` without `review-loop`. Code: every step.
+ 
+ ## Where to look
+ 
+@@ -90,8 +95,8 @@ A failing brake is a stop. Don't work around one.
+ | No commits or pushes to `main`, no force-push | GitHub ruleset, `.githooks/`, guardrail hook |
+ | Checks pass before merge | ruleset (required `checks`), `pre-push` hook |
+ | UI stays inside its budgets: tokens, motion, 3D, speed, weight | `scripts/ui-check.sh`, where the UI kit is installed |
+-| A person approves every merge; a new push needs a new approval | ruleset (required review, code owners) |
+-| Auto-merge only where a review is required | `factory.py automerge` |
++| Only safe PRs merge without a person: a task PR, two-way door, no unticked "(needs you)", no requested changes | `factory.py automerge` |
++| Code owners approve their paths | ruleset (code-owner review) |
+ | Only collaborators' text reaches an agent | `factory.py route` and `board` |
+ | Review queue and automatic revisions are capped | `factory.py dispatch` and `route` |
+ 
+diff --git a/README.md b/README.md
+index bfe6262..9b4e91b 100644
+--- a/README.md
++++ b/README.md
+@@ -20,8 +20,9 @@ you: file an idea ─► planner: plan PR ─► you: review ─► task issues
+ | You | The factory |
+ |---|---|
+ | File an **Idea** issue (or a **Task** / **Bug** for one-PR work) | The planner writes a spec and task files and opens a plan PR |
+-| **Approve** the plan PR | Task issues are created and linked; workers start on the unblocked ones |
+-| **Approve** a PR | GitHub merges it; the next tasks start |
++| **Merge** the plan PR | Task issues are created and linked; workers start on the unblocked ones |
++| Nothing, for a safe PR | It merges itself once checks pass; the next tasks start |
++| **Merge** a PR that waits for you | Its comment says why: a plan, a one-way door, or "(needs you)" items to check by hand |
+ | **Request changes** on a PR | A worker fixes each point, answers and resolves the threads, asks you to look again |
+ | **Close** a PR without merging | The issue is labelled `needs-human` and nothing more is built on it |
+ 
+@@ -36,11 +37,16 @@ back to `ready` (or `idea`).
+ 
+ The same loop serves one engineer or many, with people and agents on one board.
+ 
+-- **Agents get their own account.** Workers act through `FACTORY_GH_TOKEN`.
+-  GitHub doesn't let an author approve their own PR, so the token must belong
+-  to a machine user (or a GitHub App), not to someone who reviews.
++- **Safe PRs merge themselves.** A task PR with a two-way door, no unticked
++  "(needs you)" criteria and no requested changes merges on green checks.
++  Everything else waits for a person. Run `github/setup.sh --approvals 1` to
++  have a person approve every PR instead.
++- **Agents get their own account** once anyone must approve. Workers act
++  through `FACTORY_GH_TOKEN`, and GitHub doesn't let an author approve their
++  own PR, so the token must belong to a machine user (or a GitHub App).
+ - **Reviews go to owners.** `.github/CODEOWNERS` maps paths to teams. GitHub
+-  requests their review and the ruleset requires one of them to approve.
++  requests their review and the ruleset requires one of them to approve, so
++  owned paths never merge themselves.
+ - **Parallel work stays apart.** Every task names its Files. The board never
+   starts a task whose files overlap one that is being built, is in review, or
+   is assigned to a person. Narrow paths mean more parallel work.
+@@ -130,30 +136,31 @@ main flow.
+ ```bash
+ github/setup.sh <owner/repo>                # once, after the first commit is on main
+ github/setup.sh <owner/repo> --dry-run      # show what it would do
+-github/setup.sh <owner/repo> --approvals 0  # solo, with your own token: see below
++github/setup.sh <owner/repo> --approvals 1  # a person approves every PR
+ ```
+ 
+ It turns on squash merges, auto-merge and branch deletion, creates the labels,
+-and adds the ruleset "factory: protect main": a PR is required, one person must
+-approve it (a code owner where `CODEOWNERS` names one), a new push dismisses
+-the approval, the `checks` and `pr-hygiene` jobs must pass, review threads must
+-be resolved, and nobody pushes to `main`. Safe to run again.
++and adds the ruleset "factory: protect main": a PR is required, code owners
++approve the paths `CODEOWNERS` gives them, a new push dismisses approvals, the
++`checks` and `pr-hygiene` jobs must pass, review threads must be resolved, and
++nobody pushes to `main`. Safe to run again.
+ 
+ | Brake | Where | What it stops |
+ |---|---|---|
+-| Ruleset | GitHub | Merging without a person's approval and green checks; any push to `main` |
++| Ruleset | GitHub | Merging without green checks or a code owner's approval; any push to `main` |
+ | `scripts/check.sh` | local, `pre-push`, CI | A change that doesn't pass. Refuses to pass until you fill it in. |
+ | `.githooks/` | local, any tool | Commits and pushes to `main` (`ALLOW_MAIN=1`, `SKIP_CHECKS=1` to override once) |
+ | `.claude/hooks/git-guardrails.py` | Claude Code | Force-push, `reset --hard`, `clean -f`, commits on `main` |
+-| `factory.py automerge` | `ship` | Auto-merge on a repo where no review is required |
++| `factory.py automerge` | `ship` | Auto-merge on anything but a safe PR, or where no checks are required |
+ | `factory.py route` | worker workflow | Text from non-collaborators; endless automatic revisions |
+ | `review-loop` | before a person looks | Standards and spec problems; bug findings need a run that shows them |
+ 
+ Notes:
+-- Private repos on a free personal plan can't have rulesets. Without one
+-  nothing forces a review, so agents leave auto-merge off and you merge by hand.
+-- Solo, with your own token running the agents: you can't approve your own PRs.
+-  Use `--approvals 0` and merge by hand, or better, give the agents a machine user.
++- Private repos on a free personal plan can't have rulesets. Without one no
++  checks hold a merge, so agents leave auto-merge off and you merge by hand.
++- Solo, with your own token running the agents, the default works: safe PRs
++  merge themselves and you merge the rest. Don't name yourself in `CODEOWNERS`,
++  since you can't approve PRs your own token opened.
+ - The ruleset has no bypass. For an emergency push to `main`, switch it off in
+   Settings > Rules, then on again.
+ 
+diff --git a/design-references/README.md b/design-references/README.md
+index 8743240..70a4001 100644
+--- a/design-references/README.md
++++ b/design-references/README.md
+@@ -5,11 +5,11 @@ building UI (see `skills/ui-design`).
+ 
+ ## Rules
+ 
+-- **Keep this repo private** while it holds other people's prompts. If you make
+-  the factory public, move this folder to its own private repo or gitignore it.
+-- Credit the source in each file.
++- Record the source in each file.
+ - Many prompts point at assets hosted by their authors (images, videos, fonts).
+-  Don't depend on those in a real project; generate or host your own.
++  Those links can break or change, so host your own copies in a real project.
++- Rights questions about references go to the legal team, not the agent (see
++  `AGENTS.md`).
+ 
+ ## Layout
+ 
+diff --git a/design-references/sites/fernhollow.md b/design-references/sites/fernhollow.md
+index 694e150..9805e48 100644
+--- a/design-references/sites/fernhollow.md
++++ b/design-references/sites/fernhollow.md
+@@ -22,7 +22,7 @@ the arrow slows the flight and muffles ambient sound.
+ 
+ ## Don't use when
+ - The page has to load fast on phones, or carry lots of content.
+-- You can't ship the third-party engine it depends on (it runs gladeye.com's compiled code).
++- You can't load its large compiled engine bundle (it runs gladeye.com's prebuilt WebGL code, not source you can edit).
+ 
+ ## Parts worth reusing
+ - **Interface layer only**: tall condensed headline, tiny tracked nav, one cream pill CTA.
+diff --git a/github/ruleset-main.json b/github/ruleset-main.json
+index 184b3b9..877317c 100644
+--- a/github/ruleset-main.json
++++ b/github/ruleset-main.json
+@@ -21,10 +21,10 @@
+     {
+       "type": "pull_request",
+       "parameters": {
+-        "required_approving_review_count": 1,
++        "required_approving_review_count": 0,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+-        "require_last_push_approval": true,
++        "require_last_push_approval": false,
+         "required_review_thread_resolution": true
+       }
+     },
+diff --git a/github/setup.sh b/github/setup.sh
+index 45be91e..19c0285 100755
+--- a/github/setup.sh
++++ b/github/setup.sh
+@@ -8,13 +8,13 @@
+ #   2. labels the factory uses (created or updated)
+ #   3. ruleset "factory: protect main" from ruleset-main.json (created or updated):
+ #      no direct pushes, no force-push, no deletion, PR required with N approving
+-#      reviews (default 1; code owners where CODEOWNERS names them; a new push
+-#      dismisses approvals), the "checks" and "pr-hygiene" CI jobs must pass,
+-#      review threads must be resolved
++#      reviews (default 0; code owners must still approve paths CODEOWNERS names;
++#      a new push dismisses approvals), the "checks" and "pr-hygiene" CI jobs must
++#      pass, review threads must be resolved
+ #
+-# --approvals 0 is for one person whose own token runs the agents: GitHub won't
+-# let you approve your own PR, so agents then leave auto-merge off and you merge
+-# by hand. Better: give the agents their own account and keep the default.
++# With 0, safe PRs merge on green checks and the rest wait for a person (see
++# `factory.py automerge`). --approvals 1 (or more) makes a person approve every
++# PR; then the agents need their own account, since nobody approves their own PR.
+ #
+ # Run it only after main has its first commit (the scaffold), because afterwards
+ # nobody can push to main directly, agents included. To push to main in an
+@@ -24,7 +24,7 @@ set -uo pipefail
+ here="$(cd "$(dirname "$0")" && pwd)"
+ usage() { echo "usage: github/setup.sh <owner/repo> [--approvals N] [--dry-run]" >&2; exit 2; }
+ repo="${1:-}"; shift || true
+-dry=0; approvals=1
++dry=0; approvals=0
+ while [ $# -gt 0 ]; do
+   case "$1" in
+     --dry-run) dry=1; shift ;;
+@@ -71,7 +71,7 @@ d=json.load(open(sys.argv[1])); n=int(sys.argv[2])
+ for r in d["rules"]:
+     if r["type"]=="pull_request":
+         r["parameters"]["required_approving_review_count"]=n
+-        if n==0: r["parameters"].update(require_code_owner_review=False, require_last_push_approval=False)
++        r["parameters"]["require_last_push_approval"]=n>0
+ json.dump(d, sys.stdout)' "$here/ruleset-main.json" "$approvals" > "$rules"
+   errf="$(mktemp)"
+   existing="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>"$errf")"
+diff --git a/skills/dispatch/SKILL.md b/skills/dispatch/SKILL.md
+index 53d07f9..ba551f7 100644
+--- a/skills/dispatch/SKILL.md
++++ b/skills/dispatch/SKILL.md
+@@ -17,7 +17,7 @@ GitHub and moves labels. You don't write feature code in this skill.
+ | slot free, work `ready` | `factory.py dispatch` | issue labelled `agent` + `in-progress` |
+ | issue labelled `agent` | worker (`start`, build, `prove`, `ship`) | PR, issue `needs-review` |
+ | reviewer requests changes, CI fails, branch conflicts | worker (`revise`) | new commits on the PR |
+-| reviewer approves | GitHub auto-merge | issue closed, next sweep |
++| safe PR goes green, or a person approves or merges | GitHub auto-merge | issue closed, next sweep |
+ 
+ `dispatch` also runs every hour, so a missed event never stalls the loop.
+ 
+@@ -62,4 +62,4 @@ queue is full; every `ready` issue is held or blocked; an issue is
+ 
+ - Start an issue the board holds, or give two workers overlapping files.
+ - Hand a worker this conversation; give it the brief.
+-- Merge. A person's approval does that.
++- Merge by hand. Auto-merge on safe PRs, or a person, does that.
+diff --git a/skills/dispatch/factory.py b/skills/dispatch/factory.py
+index 6b7bcfb..ecb1b6e 100644
+--- a/skills/dispatch/factory.py
++++ b/skills/dispatch/factory.py
+@@ -8,7 +8,9 @@
+   factory.py validate  [--plans docs/plans]
+       Check every plan folder. Exits non-zero with one line per problem.
+   factory.py automerge <pr> [--repo o/r]
+-      Turn on auto-merge, but only if the default branch requires an approving review.
++      Turn on auto-merge for a safe PR: a task PR, two-way door, no unticked "(needs you)",
++      no requested changes, and required checks on the default branch. Anything else waits
++      for a person, with a comment saying why. Where a review is required, always on.
+   factory.py route
+       In the worker workflow: turn the triggering event into a mode, a prompt and a model.
+       Model tiers: strong for plans, a second automatic revision and tasks marked
+@@ -427,17 +429,54 @@ def dispatch(repo, issues, a):
+     return failed
+ 
+ 
++NEEDS_YOU_RE = re.compile(r"^\s*[-*]\s*\[ \].*\(needs you\)", re.I | re.M)
++DOOR_RE = re.compile(r"\*\*Door:\*\*\s*(one-way|two-way)", re.I)
++
++
++def unsafe_reasons(body, decision):
++    """Why this PR must wait for a person. Empty means it is safe to merge on green checks."""
++    reasons = []
++    if not re.search(r"\b(closes|fixes|resolves) #\d+", body, re.I):
++        reasons.append("it is not a task PR (a plan PR, or no `Closes #n`): plans need a person's yes")
++    if NEEDS_YOU_RE.search(body):
++        reasons.append("it has unticked \"(needs you)\" criteria")
++    door = DOOR_RE.search(body)
++    if not door or door.group(1).lower() != "two-way":
++        reasons.append("its merge danger is not a two-way door")
++    if decision == "CHANGES_REQUESTED":
++        reasons.append("a reviewer requested changes")
++    return reasons
++
++
+ def automerge(repo, pr):
++    """Auto-merge safe PRs on green checks; leave the rest to a person.
++
++    With a required approving review every PR waits for that person anyway, so auto-merge
++    goes on. Without one, only a safe PR gets it, and only if required checks hold the merge.
++    """
+     branch = gh("api", f"repos/{repo}", "--jq", ".default_branch").strip()
+     rules = json.loads(gh("api", f"repos/{repo}/rules/branches/{branch}") or "[]")
+     need = max([(r.get("parameters") or {}).get("required_approving_review_count", 0)
+                 for r in rules if r.get("type") == "pull_request"] or [0])
+-    if need < 1:
+-        print(f"auto-merge left off: {branch} does not require an approving review "
+-              "(github/setup.sh sets that up). A person merges this PR.")
++    if need >= 1:
++        gh("pr", "merge", str(pr), "--repo", repo, "--auto", "--squash")
++        print(f"auto-merge on: PR #{pr} merges once a person approves it and the checks pass")
++        return 0
++    checks = [c for r in rules if r.get("type") == "required_status_checks"
++              for c in (r.get("parameters") or {}).get("required_status_checks", [])]
++    if not checks:
++        print(f"auto-merge left off: {branch} requires no checks (github/setup.sh sets that up), "
++              "so nothing would hold the merge. A person merges this PR.")
++        return 0
++    view = json.loads(gh("pr", "view", str(pr), "--repo", repo, "--json", "body,reviewDecision") or "{}")
++    reasons = unsafe_reasons(view.get("body") or "", view.get("reviewDecision") or "")
++    if reasons:
++        text = "Auto-merge left off; a person merges this PR because " + "; ".join(reasons) + "."
++        post(f"repos/{repo}/issues/{pr}/comments", {"body": text})
++        print(text)
+         return 0
+     gh("pr", "merge", str(pr), "--repo", repo, "--auto", "--squash")
+-    print(f"auto-merge on: PR #{pr} merges once a person approves it and the checks pass")
++    print(f"auto-merge on: PR #{pr} is safe and merges once the required checks pass")
+     return 0
+ 
+ 
+diff --git a/skills/new-project/SKILL.md b/skills/new-project/SKILL.md
+index 4901e62..6926d9f 100644
+--- a/skills/new-project/SKILL.md
++++ b/skills/new-project/SKILL.md
+@@ -28,8 +28,8 @@ PR reviews.
+    `ALLOW_MAIN=1 SKIP_CHECKS=1 git push`. An existing repo gets a branch and a PR instead.
+ 4. **Server-side brakes**, once the scaffold is on `main`:
+    `<factory>/github/setup.sh <owner>/<name>`. If the ruleset fails (private
+-   repos on a free plan can't have one), tell the person: without it nothing
+-   forces a review, so agents leave auto-merge off and they merge by hand.
++   repos on a free plan can't have one), tell the person: without it no checks
++   hold a merge, so agents leave auto-merge off and they merge by hand.
+ 5. **File the setup tasks** with the Task form's headings (see the `plan`
+    skill), labelled `ready`, each blocked by the one before where it matters:
+    - Fill in `scripts/check.sh` (install, lint, typecheck, test), remove its
+diff --git a/skills/pr/SKILL.md b/skills/pr/SKILL.md
+index 645b4e7..4784db3 100644
+--- a/skills/pr/SKILL.md
++++ b/skills/pr/SKILL.md
+@@ -46,7 +46,7 @@ per task file, with what blocks what.
+ ## Rules
+ 
+ - Tick a criterion only if the evidence shows it. "(needs you)" items stay
+-  unticked; the reviewer checks them before approving.
++  unticked; they keep the PR from auto-merging, and the person checks them before merging.
+ - Assumptions is where you put every question you would have asked. Lead with
+   the ones most likely to be wrong. The reviewer corrects them by requesting changes.
+ - Pick the sketch that fits: logic as pseudocode, runtime flow as a call tree,
+diff --git a/skills/revise/SKILL.md b/skills/revise/SKILL.md
+index c7cb971..03328de 100644
+--- a/skills/revise/SKILL.md
++++ b/skills/revise/SKILL.md
+@@ -33,7 +33,9 @@ Never open a second PR for the same issue.
+    gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread id>
+    ```
+    Update the PR body if the summary, evidence or assumptions changed (`pr`).
+-7. **Ask for another look** (review reason only), from whoever requested changes:
++7. **Ask for another look** (review reason only), from whoever requested changes,
++   and turn auto-merge off so the fix waits for them:
++   `gh pr merge <pr> --disable-auto`, then
+    `gh api --method POST repos/<owner>/<repo>/pulls/<pr>/requested_reviewers -f "reviewers[]=<login>"`
+ 8. **Learn from it.** If a tool could have caught what the reviewer caught, add
+    that check in this PR when it is a few lines. A correction of taste or
+@@ -42,6 +44,6 @@ Never open a second PR for the same issue.
+ ## Never
+ 
+ - Resolve a thread without answering it, or dismiss a review.
+-- Merge, or change who must approve.
++- Merge by hand, turn auto-merge on, or change who must approve.
+ - Rewrite the branch's history for any reason but a rebase onto `origin/main`.
+ - Claim a fix you did not run.
+diff --git a/skills/ship/SKILL.md b/skills/ship/SKILL.md
+index 28c6127..46e446d 100644
+--- a/skills/ship/SKILL.md
++++ b/skills/ship/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: ship
+-description: Use when a change is done and proven and the task calls for a pull request. Commits, rebases, pushes, opens the PR with evidence, runs the review loop, hands the PR to a person for review and turns on auto-merge. Never merges.
++description: Use when a change is done and proven and the task calls for a pull request. Commits, rebases, pushes, opens the PR with evidence, runs the review loop, and turns on auto-merge when the PR is safe. Never merges by hand.
+ ---
+ 
+ # Ship
+@@ -29,9 +29,12 @@ experiment does not.
+    gh issue edit <n> --add-label needs-review --remove-label in-progress
+    python3 <skills-dir>/dispatch/factory.py automerge <pr>
+    ```
+-   The script turns on auto-merge only when `main` requires a person's
+-   approval, so the PR merges on their approval and never before. If it leaves
+-   auto-merge off, leave it off.
++   The script turns on auto-merge only for a safe PR: it says `Closes #<n>`,
++   its merge danger is a two-way door, it has no unticked "(needs you)"
++   criteria and no requested changes, and `main` requires checks. A safe PR
++   merges once the checks pass. Otherwise it comments why and a person
++   merges. If it leaves auto-merge off, leave it off; don't reword the PR to
++   pass it.
+ 9. End with the PR URL, the check result and the review-loop result.
+ 
+ ## Never
+diff --git a/templates/github/ISSUE_TEMPLATE/task.yml b/templates/github/ISSUE_TEMPLATE/task.yml
+index 32a3cab..53ad710 100644
+--- a/templates/github/ISSUE_TEMPLATE/task.yml
++++ b/templates/github/ISSUE_TEMPLATE/task.yml
+@@ -13,7 +13,7 @@ body:
+     id: criteria
+     attributes:
+       label: Acceptance criteria
+-      description: A checklist someone else can verify. Mark items only a person can check (hardware, feel) with "(needs you)"; the reviewer checks them before approving.
++      description: A checklist someone else can verify. Mark items only a person can check (hardware, feel) with "(needs you)"; the PR then waits for that person to check them and merge.
+       value: |
+         - [ ]
+     validations:
+diff --git a/templates/github/PULL_REQUEST_TEMPLATE.md b/templates/github/PULL_REQUEST_TEMPLATE.md
+index 85a6bfa..c040dc3 100644
+--- a/templates/github/PULL_REQUEST_TEMPLATE.md
++++ b/templates/github/PULL_REQUEST_TEMPLATE.md
+@@ -12,7 +12,7 @@ a component tree or a shallow file tree. -->
+ 
+ ## Acceptance criteria
+ <!-- Copy from the issue. Tick only what the evidence proves.
+-Items marked "(needs you)" are for the reviewer to check before approving. -->
++Items marked "(needs you)" stop auto-merge: a person checks them, then merges. -->
+ - [ ]
+ 
+ ## Assumptions
+diff --git a/templates/github/workflows/factory-worker.yml b/templates/github/workflows/factory-worker.yml
+index 95e2b62..5449dfa 100644
+--- a/templates/github/workflows/factory-worker.yml
++++ b/templates/github/workflows/factory-worker.yml
+@@ -25,8 +25,13 @@ on:
+ permissions:
+   contents: read
+ 
++# One group per target and label. Dispatch adds `agent` and `in-progress` together,
++# which fires two `labeled` events; the in-progress run gets its own group and is
++# skipped by the job's `if` at once, instead of queueing behind the real worker
++# and showing up as a cancelled (failed-looking) run. Manual runs share the
++# `agent` group, so one issue never has two workers.
+ concurrency:
+-  group: factory-worker-${{ github.event.issue.number || github.event.pull_request.head.ref || github.event.workflow_run.head_branch || inputs.issue || inputs.branch }}
++  group: factory-worker-${{ github.event.issue.number || github.event.pull_request.head.ref || github.event.workflow_run.head_branch || inputs.issue || inputs.branch }}-${{ github.event.label.name || 'agent' }}
+   cancel-in-progress: false
+ 
+ jobs:
+diff --git a/templates/ui-kit/src/styles/tokens.css b/templates/ui-kit/src/styles/tokens.css
+index 625551c..513fcdd 100644
+--- a/templates/ui-kit/src/styles/tokens.css
++++ b/templates/ui-kit/src/styles/tokens.css
+@@ -20,7 +20,7 @@
+   --text-display: clamp(44px, 9vw, 128px);  /* one per screen */
+   --leading-display: 1; --leading-tight: 1.15; --leading-body: 1.5;
+   --tracking-display: -0.03em; --tracking-label: 0.14em;
+-  --measure: 65ch;
++  --measure: 30em;  /* 60 to 75 characters in any font; ch is the width of "0", which varies too much between fonts */
+ 
+   /* shape and depth */
+   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-full: 999px;
+diff --git a/test.sh b/test.sh
+index 27daf24..102866f 100755
+--- a/test.sh
++++ b/test.sh
+@@ -392,7 +392,11 @@ case "$args" in
+   "api repos/o/r/issues/"*" --jq .body") printf '### Type\n\n%s\n\n### Difficulty\n\n%s\n' "${FAKE_TYPE:-feature}" "${FAKE_DIFFICULTY:-_No response_}" ;;
+   "api repos/o/r/issues/"*" --jq [.labels"*) echo "${FAKE_LABELS:-agent}" ;;
+   "api repos/o/r --jq .default_branch") echo main ;;
+-  "api repos/o/r/rules/branches/main") echo "[{\"type\":\"pull_request\",\"parameters\":{\"required_approving_review_count\":${FAKE_APPROVALS:-1}}}]" ;;
++  "api repos/o/r/rules/branches/main")
++    checks=',{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"checks"}]}}'
++    [ -n "${FAKE_NOCHECKS:-}" ] && checks=""
++    echo "[{\"type\":\"pull_request\",\"parameters\":{\"required_approving_review_count\":${FAKE_APPROVALS:-0}}}$checks]" ;;
++  "pr view"*) cat "$FAKE_DIR/pr_view" 2>/dev/null ;;
+   "api repos/o/r/rulesets"*) echo "${FAKE_EXISTING:-}" ;;
+   "api --method POST repos/o/r/rulesets"*|"api --method PUT repos/o/r/rulesets"*)
+     [ "${FAKE_FAIL:-0}" = "1" ] && { echo "Upgrade to GitHub Pro" >&2; exit 1; }
+@@ -542,12 +546,26 @@ fresh; pr_row ""; route EVENT=pull_request_review BRANCH=agent/7-plan $person $m
+ [ "$(picked)" = "strong big" ] || bad "model: revising a plan PR should use the strong model: $(picked)"
+ ok "route: model tiers"
+ 
+-# ---------------------------------------------------------------- auto-merge needs a required review
+-reset; out="$(fgh python3 "$factory" automerge 31 --repo o/r)"
+-grep -q "pr merge 31 --repo o/r --auto --squash" "$log" || bad "automerge should turn on with a required review"
+-reset; out="$(FAKE_APPROVALS=0 fgh python3 "$factory" automerge 31 --repo o/r)"
+-grep -q "pr merge" "$log" && bad "automerge turned on with no required review"
+-echo "$out" | grep -q "auto-merge left off" || bad "automerge should say why it stayed off"
++# ---------------------------------------------------------------- auto-merge: safe PRs only
++SAFE='Closes #30\n\n## Acceptance criteria\n- [x] works\n\n## Merge danger\n**Door:** two-way\n**Blast radius:** module'
++pr_view() { python3 -c 'import json,sys; print(json.dumps({"body": sys.argv[1].replace("\\n", "\n"), "reviewDecision": sys.argv[2]}))' "$1" "${2:-}" > "$F/pr_view"; }
++am() { out="$(fgh python3 "$factory" automerge 31 --repo o/r)"; }
++merged() { grep -q "pr merge 31 --repo o/r --auto --squash" "$log"; }
++reset; pr_view "$SAFE"; am; merged || bad "automerge should turn on for a safe PR: $out"
++reset; pr_view "$SAFE"; FAKE_APPROVALS=1 am; merged || bad "automerge should turn on when a person must approve anyway"
++for case in "plan|Refs #30\n\n**Door:** two-way|not a task PR" \
++            "needs-you|${SAFE}\n- [ ] feels right (needs you)|needs you" \
++            "one-way|Closes #30\n**Door:** one-way|two-way door" \
++            "no-door|Closes #30|two-way door"; do
++  IFS='|' read -r what body why <<< "$case"
++  reset; pr_view "$body"; am
++  merged && bad "automerge turned on for an unsafe PR ($what)"
++  echo "$out" | grep -q "$why" || bad "automerge should say why ($what): $out"
++  grep -q "api --method POST repos/o/r/issues/31/comments" "$log" || bad "automerge should comment why ($what)"
++done
++reset; pr_view "$SAFE" CHANGES_REQUESTED; am; merged && bad "automerge turned on with changes requested"
++reset; pr_view "$SAFE"; FAKE_NOCHECKS=1 am; merged && bad "automerge turned on with no required checks"
++echo "$out" | grep -q "requires no checks" || bad "automerge should say no checks hold the merge"
+ ok "automerge"
+ 
+ # ---------------------------------------------------------------- github/setup.sh
+@@ -557,8 +575,11 @@ gs || bad "setup.sh failed on a new repo"
+ grep -q "repo edit o/r --enable-squash-merge --enable-auto-merge --delete-branch-on-merge" "$log" || bad "setup.sh repo settings"
+ [ "$(grep -c '^label create' "$log")" = "8" ] || bad "setup.sh label count"
+ grep -q "api --method POST repos/o/r/rulesets --input" "$log" || bad "setup.sh should create the ruleset"
+-[ "$(count)" = "1" ] || bad "setup.sh: one approving review by default"
+-gs --approvals 0 && [ "$(count)" = "0" ] || bad "setup.sh --approvals 0"
++[ "$(count)" = "0" ] || bad "setup.sh: no approving review by default (safe PRs merge themselves)"
++param() { python3 -c 'import json,sys; print([r["parameters"][sys.argv[2]] for r in json.load(open(sys.argv[1]))["rules"] if r["type"]=="pull_request"][0])' "$F/ruleset.json" "$1"; }
++[ "$(param require_code_owner_review)" = "True" ] || bad "setup.sh: code owners must still approve their paths"
++[ "$(param require_last_push_approval)" = "False" ] || bad "setup.sh: last-push approval would block every PR with 0 approvals"
++gs --approvals 1 && [ "$(count)" = "1" ] && [ "$(param require_last_push_approval)" = "True" ] || bad "setup.sh --approvals 1"
+ FAKE_EXISTING=42 gs || bad "setup.sh failed on update"
+ grep -q "api --method PUT repos/o/r/rulesets/42 --input" "$log" || bad "setup.sh should update the existing ruleset"
+ FAKE_FAIL=1 gs && bad "setup.sh should fail when rulesets are unavailable"
+@@ -569,14 +590,14 @@ made="$(sed -n "/<<'LABELS'/,/^LABELS/p" "$here/github/setup.sh" | grep '|' | cu
+ for l in idea planned ready blocked in-progress needs-review needs-human agent; do
+   case " $made " in *" $l "*) ;; *) bad "setup.sh does not create the label $l";; esac
+ done
+-# the ruleset's required checks must be real CI job names, and a person must approve
++# the ruleset's required checks must be real CI job names, and code owners approve their paths
+ jobs="$(python3 -c 'import re,sys;t=open(sys.argv[1]).read().split("\njobs:",1)[1];print(" ".join(sorted(re.findall(r"^  ([a-z][a-z0-9-]*):\s*$", t, re.M))))' "$here/templates/github/workflows/checks.yml")"
+ need="$(python3 -c 'import json,sys;print(" ".join(sorted(c["context"] for r in json.load(open(sys.argv[1]))["rules"] if r["type"]=="required_status_checks" for c in r["parameters"]["required_status_checks"])))' "$here/github/ruleset-main.json")"
+ [ "$jobs" = "$need" ] || bad "ruleset requires '$need' but CI jobs are '$jobs'"
+ python3 -c 'import json,sys
+ p=[r["parameters"] for r in json.load(open(sys.argv[1]))["rules"] if r["type"]=="pull_request"][0]
+-sys.exit(0 if p["required_approving_review_count"]>=1 and p["dismiss_stale_reviews_on_push"] and p["require_code_owner_review"] else 1)' \
+-  "$here/github/ruleset-main.json" || bad "ruleset must require an approving code-owner review and dismiss stale ones"
++sys.exit(0 if p["dismiss_stale_reviews_on_push"] and p["require_code_owner_review"] else 1)' \
++  "$here/github/ruleset-main.json" || bad "ruleset must require code-owner review and dismiss stale approvals"
+ ok "github setup"
+ 
+ # ---------------------------------------------------------------- forms and workflows
+@@ -602,6 +623,8 @@ done
+ w="$here/templates/github/workflows/factory-worker.yml"
+ grep -q "secrets.CLAUDE_CODE_OAUTH_TOKEN" "$w" && grep -q "secrets.ANTHROPIC_API_KEY" "$w" || bad "factory-worker must accept both model secrets"
+ grep -q "review.state == 'changes_requested'" "$w" || bad "factory-worker must react to requested changes"
++grep -q "group: factory-worker-.*github.event.label.name || 'agent'" "$w" \
++  || bad "factory-worker concurrency must be per target and label (else the in-progress run is cancelled and shows as failed)"
+ grep -q '"$factory" validate' "$here/templates/github/workflows/checks.yml" || bad "checks.yml must validate plans"
+ ok "factory workflows"
+ 
+PATCH-END
